@@ -31,7 +31,7 @@ public abstract class User {
     public String getEmail() {
         return email;
     }
-
+//
 //============================= Setter Methods ==============================================
 
     public void setPassword(String password) {

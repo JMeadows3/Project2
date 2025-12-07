@@ -29,7 +29,7 @@ public class PatientManager {
         System.out.println("     "+currentUser+"    ");
         System.out.println("-----------------------\n");
     }
-
+//
     // ================== 2. EDIT PATIENT (updateUserInfo) ==================
 
     public void updateUserInfo() {
