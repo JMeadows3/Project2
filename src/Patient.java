@@ -26,4 +26,3 @@ public class Patient extends User {
                 email + "," + treatmeant_notes;
     }
 }
-//

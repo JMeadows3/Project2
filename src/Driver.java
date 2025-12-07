@@ -28,7 +28,7 @@ public class Driver {
                 sessionActive = menuChoice(choice, manager);
             }
         }
-//
+
         // 4. EXIT MESSAGE
         System.out.println("\nTHANK YOU FOR VISITING DR.PROJECTS CLINIC!");
         scnr.close();
