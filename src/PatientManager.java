@@ -6,14 +6,13 @@ public class PatientManager {
     private User currentUser;
     private Patient viewedPatient;
 
-    // ================== INITIALIZATION ==================
+//============================== patientManager METHOD ( Initialization ) ==============================================
 
     public PatientManager(User user, ArrayList<Patient> patients) {
         this.patients = patients;
         this.currentUser = user;
-
         // Sort by ID
-        sortPatients("ID");
+        sortPatients("ID"); // automatically sorts patients by ID making binary and all sorting easier and effiecient
 
         // If Patient is logged in, automatically set as currently viewed
         if (currentUser instanceof Patient) {
@@ -21,92 +20,106 @@ public class PatientManager {
         }
     }
 
-    // ================== 1. VIEW PROFILE (getUserInfo) ==================
+//================================  VIEW PROFILE (getUserInfo) =========================================================
 
     public void getUserInfo() {
+
         System.out.println("\n       PROFILE     ");
         System.out.println("----------------------");
         System.out.println("     "+currentUser+"    ");
         System.out.println("-----------------------\n");
     }
 
-    // ================== 2. EDIT PATIENT (updateUserInfo) ==================
+//================================  updateUserInfo METHOD (updateUserInfo) =============================================
 
-    public void updateUserInfo() {
-        if (viewedPatient == null) {
+    public boolean updateUserInfo(Scanner scnr) { // for updating currently viewed / logged in profile
+
+        if (viewedPatient == null) { // checks if it's a patient
             System.out.println("No current patient -- Please search for a patient first.");
-            return;
+            return true;
         }
+        // if not a staff member and is a patient than it stops as only staff can update other patients information
         if (currentUser instanceof Patient && viewedPatient.getId() != currentUser.getId()) {
-            System.out.println("ACCESS DENIED: STAFF ONLY");
-            return;
+            System.out.println("\n         ** ACCESS DENIED: STAFF ONLY **\n");
+            return true;
         }
-
-        Scanner scnr = new Scanner(System.in);
-        System.out.println("\n  ** UPDATING: " + viewedPatient.getFullName() + " **");
-        System.out.println("(1) Full Name\n(2) Email\n(3) Password\n(4) Treatment Notes\n(5) Exit");
+        System.out.println("\n  ** UPDATING: " + viewedPatient.getFullName() + " **\n");
+        System.out.println("(1) Full Name\n(2) Email\n(3) Password\n(4) Treatment Notes\n(5) Main Menu\n");
         System.out.print("Please Enter (1-5) for Update Choice: ");
 
         try {
-            int choice = scnr.nextInt();
+            int option = scnr.nextInt();
             scnr.nextLine();
 
-            // Logic moved to helper method
-            processEditChoice(choice, scnr);
+            return editChoice(option, scnr);
 
         } catch (Exception e) {
             System.out.println("Input error");
+            return true;
         }
     }
 
-    // Helper method for Edit Switch Case
-    private void processEditChoice(int choice, Scanner scnr) {
-        switch (choice) {
+//======================================== editChoice Method ( edit profile info )======================================
+
+    private boolean editChoice(int option, Scanner scnr) { // Helper method for Edit Switch Case
+
+        switch (option) { // lets the logged in person update their information and saves it to the CSV file
+
             case 1:
-                System.out.print("New Name: ");
+                System.out.print("\nNew Name: ");
                 viewedPatient.setFullName(scnr.nextLine().trim());
-                saveChangesToFile();
-                break;
+                saveToFile();
+                return true;
+
             case 2:
-                System.out.print("New Email: ");
+                System.out.print("\nNew Email: ");
                 viewedPatient.setEmail(scnr.nextLine().trim());
-                saveChangesToFile();
-                break;
+                saveToFile();
+                return true;
+
             case 3:
-                System.out.print("New Password: ");
+                System.out.print("\nNew Password: ");
                 viewedPatient.setPassword(scnr.nextLine().trim());
-                saveChangesToFile();
-                break;
+                saveToFile();
+                return true;
+
             case 4:
-                System.out.print("New Notes: ");
+                System.out.print("\nNew Notes: ");
                 viewedPatient.setNotes(scnr.nextLine().trim());
-                saveChangesToFile();
-                break;
+                saveToFile();
+                return true;
+
             case 5:
-                System.out.println("Exiting Edit Options");
-                break;
+                System.out.println("\nExiting Edit Options");
+                return false;
+
             default:
-                System.out.println("Invalid choice.");
+                System.out.println("\n** Invalid choice **");
+                return true;
         }
     }
 
-    // ================== 3. LOOKUP PATIENT ==================
-    public void lookupPatient() {
-        if (currentUser instanceof Patient) {
-            System.out.println("Access Denied: STAFF ONLY");
+//======================================  lookupPatient METHOD =========================================================
+
+    public void lookupPatient(Scanner scnr) {
+
+        if (currentUser instanceof Patient) { // if not a staff member then returned to menu
+            System.out.println("\n        ** Access Denied: STAFF ONLY **\n");
             return;
         }
-        Scanner scnr = new Scanner(System.in);
         System.out.print("\nPlease Enter Patients ID for search: ");
+
         try {
             int targetId = scnr.nextInt();
-            int index = performBinarySearch(targetId);
-            if (index != -1) {
+            sortPatients("ID");
+            int index = binarySearch(targetId);
+
+            if (index != -1) { // if binarySearch didn't return -1 ( failed input ) search for patient by id then get the index
                 viewedPatient = patients.get(index);
-                System.out.println("\n** Patient Found **");
+                System.out.println("\n       ** Patient Found **");
                 System.out.println(viewedPatient);
             } else {
-                System.out.println("Patient ID: " + targetId + " ** not found **");
+                System.out.println("Patient ID: " + targetId + " ** not found **"); // safety net , if the return was not -1 but no patient found
                 viewedPatient = null;
             }
         } catch (Exception e) {
@@ -114,151 +127,168 @@ public class PatientManager {
         }
     }
 
-    // ================== 4. GENERATE REPORTS ==================
-    public void generateReports() {
-        Scanner scnr = new Scanner(System.in);
+//========================================  generateReports METHOD =====================================================
 
-        /* NOTE ON DESIGN CHOICE:
-           The requirements state to "ask the user to give a filename".
-           Instead of asking for a raw string (which risks typos like "reprot.txy"),
-           we use a menu system to select a predefined destination. This ensures
-           the file is created with the correct extension (.txt) and prevents system
-           errors, while still giving the user control.
-        */
-        String filename = selectOutputFile(scnr);
+    public void generateReport(Scanner scnr) {
 
-        // If filename is null, the user made an invalid choice
-        if (filename == null) {
+        if (currentUser instanceof Patient) { // if the current user is NOT staff then they are returned to menu
+            System.out.println("\n         ACCESS DENIED: ** STAFF ONLY **\n");
             return;
         }
 
-        //  Choose a predefined report
-        System.out.println("\nSelect Report Content:");
-        System.out.println("1. Patients sorted by ID");
-        System.out.println("2. Patients sorted by Name");
-        System.out.println("3. All Emails sorted alphabetically");
-        System.out.print("Choice: ");
+        System.out.print("ENTER FILE NAME FOR REPORT: ");
+        String filename = scnr.next();
 
+        if (filename == null) { // If filename is null, the user made an invalid choice
+            return;
+        }
+
+        System.out.print("""
+                   
+                         ** Report Options **
+                        
+                     (1) Patients sorted by ID
+                     (2) Patients sorted by Name
+                     (3) All Emails sorted alphabetically
+                     (4) Current User Information
+
+                    Please enter (1-4) for the Above Options:""" +" ");
+
+        // checks for valid option input before creating the new file and saving Patients information to that file
         try {
-            int choice = scnr.nextInt();
+            int option = scnr.nextInt();
 
-            // Try-with-resources auto-closes the writer
             try (PrintWriter writer = new PrintWriter(new FileWriter(filename))) {
 
-                processReportChoice(choice, writer);
-                System.out.println("\nSUCCESS: Report saved to -> " + filename);
-
+                reportOptions(option, writer);
+                System.out.println("\nSUCCESSFULLY SAVED TO -> " + filename);
             }
         } catch (IOException e) {
             System.out.println("File write error: " + e.getMessage());
         } catch (InputMismatchException e) {
-            System.out.println("Invalid input. Please enter a number.");
+            System.out.println("\n     ** Invalid input. Please enter a number **\n");
         }
     }
 
-    // Helper: Handles the switch case for file selection
-    private String selectOutputFile(Scanner scnr) {
-        System.out.println("\nSelect Output Destination:");
-        System.out.println("(1) Standard Report (report.txt)");
-        // Future expansion: Add Case 2 for .csv export or backup files here
-        System.out.print("Choice: ");
+//======================================== reportOptions METHOD ========================================================
 
-        if (scnr.hasNextInt()) {
-            int fileChoice = scnr.nextInt();
-            switch (fileChoice) {
-                case 1:
-                    return "report.txt";
-                default:
-                    System.out.println("Invalid selection");
-                    return null;
-            }
-        } else {
-            scnr.next(); // Clear invalid input
-            System.out.println("Invalid input.");
-            return null;
-        }
-    }
+    private void reportOptions(int option, PrintWriter writer) {
 
-    // Helper: Handles the logic for writing the content
-    private void processReportChoice(int choice, PrintWriter writer) {
-        switch (choice) {
+        switch (option) {
+
             case 1:
-                // [cite: 61] List of Patients, sorted ascending by id
+                // List of Patients, sorted ascending by id
                 sortPatients("ID");
-                writer.println("--- PATIENTS BY ID ---");
+                writer.println("     ** PATIENTS BY ID **");
                 for (Patient p : patients) {
-                    writer.println("ID: " + p.getId() + " | Name: " + p.getFullName() + " | Email: " + p.getEmail());
+                    writer.println("ID: " + p.getId() + ", Name: " + p.getFullName() + ", Email: " + p.getEmail());
                 }
                 break;
+
             case 2:
-                // [cite: 62] List of Patients, sorted ascending by name
+                // List of Patients, sorted ascending by name
                 sortPatients("NAME");
-                writer.println("--- PATIENTS BY NAME ---");
+                writer.println("      ** PATIENTS BY NAME **");
                 for (Patient p : patients) {
-                    writer.println("ID: " + p.getId() + " | Name: " + p.getFullName() + " | Email: " + p.getEmail());
+                    writer.println("Name: " + p.getFullName() + ", ID: " + p.getId() + ", Email: " + p.getEmail());
                 }
                 break;
+
             case 3:
-                // [cite: 63] List of all emails, sorted ascending alphabetically
+                // List of all emails, sorted ascending alphabetically
                 sortPatients("EMAIL");
-                writer.println("--- PATIENT EMAILS ---");
+                writer.println("      ** PATIENT EMAILS **");
                 for (Patient p : patients) {
-                    writer.println(p.getEmail());
+                    writer.println("Email: " + p.getEmail() + ", ID: " + p.getId() + ", Name: " + p.getFullName());
                 }
                 break;
+
+            case 4:
+                // get the current user Information
+                writer.println("     ** Current User Information **");
+                writer.println(currentUser.toString());
+                break;
+
             default:
-                writer.println("Invalid report selection.");
+                writer.println("Invalid report option");
         }
     }
 
+//========================================= binarySearch METHOD ========================================================
 
-    // ================== PRIVATE LOGIC HELPERS ==================
-    private int performBinarySearch(int targetId) {
-        sortPatients("ID");
-        int low = 0, high = patients.size() - 1;
+    private int binarySearch(int targetId) {
+
+        int low = 0; // starting index position for search
+        int high = patients.size() - 1; // end of arraylist for search
+
         while (low <= high) {
-            int mid = (low + high) / 2;
-            int midId = patients.get(mid).getId();
-            if (midId == targetId) return mid;
-            else if (midId < targetId) low = mid + 1;
-            else high = mid - 1;
+
+            int mid = (low + high) / 2; // gets the middle index number
+            int midId = patients.get(mid).getId(); // ^ then gets the ID number of that index for comparison
+
+            if (midId == targetId) { // if midID and the target ID are the same, return the target ID
+                return mid;
+            }
+            else if (midId < targetId) { // if the Target ID is greater than our mid , we search the right half of the list
+                low = mid + 1;
+            }
+            else { // ^ if the Target ID is less than our mid , we search the left half of the list
+                high = mid - 1;
+            }
         }
-        return -1;
+        return -1; // returns upon failure
     }
 
-    private void saveChangesToFile() {
+//========================================== saveToFile METHOD =========================================================
+
+    private void saveToFile() {
+        // saves over the original CSV file ( probably should make a back-up file ), replacing old with the updated changes
         try (PrintWriter writer = new PrintWriter(new FileWriter("resources/patient.csv"))) {
+
             for (Patient p : patients) writer.println(p.toCSV());
             System.out.println("** UPDATED DATABASE **");
+
         } catch (IOException e) {
             System.out.println("** Could not save to database **");
         }
     }
 
-    private void sortPatients(String criteria) {
+//=========================================== sortPatients METHOD ======================================================
+
+    private void sortPatients(String criteria) { //rename criteria ..confusing me
+
         for (int i = 0; i < patients.size() - 1; i++) {
-            int minIndex = i;
-            for (int j = i + 1; j < patients.size(); j++) {
-                if (shouldSwap(patients.get(j), patients.get(minIndex), criteria)) {
-                    minIndex = j;
+            int minIndex = i; // updates the lowest index checked with i
+
+            for (int j = i + 1; j < patients.size(); j++) { // checks the index in front of i
+
+                if (swapIndex(patients.get(j), patients.get(minIndex), criteria)) {
+                    minIndex = j;  // if the value is of the index at j is smaller than i, minIndex because js index
                 }
             }
-            Patient temp = patients.get(minIndex);
-            patients.set(minIndex, patients.get(i));
-            patients.set(i, temp);
+            Patient temp = patients.get(minIndex); // temp to save min index for changing values
+            patients.set(minIndex, patients.get(i)); // sets the new minIndex ( j ) with ( i )
+            patients.set(i, temp); // swaps index i with minIndex ( j )
         }
     }
 
-    private boolean shouldSwap(Patient p1, Patient p2, String criteria) {
-        switch (criteria.toUpperCase()) {
+//====================================== swapIndex METHOD ==============================================================
+
+    private boolean swapIndex(Patient p1, Patient p2, String criteria) {
+
+        switch (criteria.toUpperCase()) {  // checks if the values of the patient we want to sort for sort Patient
+            // if p1 = 2 and p2 = 3 than their index in patient will swap places
             case "ID":
                 return p1.getId() < p2.getId();
+
             case "NAME":
                 return p1.getFullName().compareToIgnoreCase(p2.getFullName()) < 0;
+
             case "EMAIL":
                 return p1.getEmail().compareToIgnoreCase(p2.getEmail()) < 0;
+
             default:
-                return false;
+                return false; // returns to menu if invalid input
         }
     }
 }

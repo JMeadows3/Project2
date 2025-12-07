@@ -1,28 +1,34 @@
 public class Patient extends User {
-    private String treatmeant_notes;
+    private String treatment_notes;
 
-    public Patient (int id, String username, String password, String fullName, String email, String treatmeant_notes) {
+    public Patient (int id, String username, String password, String fullName, String email, String treatment_notes) {
 
         super(id, username, password, fullName, email);
-        this.treatmeant_notes = treatmeant_notes;
+        this.treatment_notes = treatment_notes;
     }
 
+//================================= Getter METHODS =====================================================================
+
     public String getNotes() {
-        return treatmeant_notes;
+        return treatment_notes;
     }
 
     public void setNotes(String notes) {
-        this.treatmeant_notes = notes;
+        this.treatment_notes = notes;
     }
+
+//============================ Obj to String METHOD ====================================================================
 
     @Override
     public String toString() {
-        return super.toString() + "Treatmeant Notes: " + treatmeant_notes;
+        return super.toString() + "Treatment Notes: " + treatment_notes;
     }
+
+//============================ String to save to CSV METHOD ============================================================
 
     @Override
     public String toCSV() {
         return id + "," + username + "," + password + "," + fullName + "," +
-                email + "," + treatmeant_notes;
+                email + "," + treatment_notes;
     }
 }

@@ -7,18 +7,24 @@ public class Staff extends User {
         this.department = department;
     }
 
+//================================= Getter METHODS =====================================================================
+
     public String getDepartment() {
         return department;
     }
 
-    public void setDepartment() {
+    public void setDepartment(String department) {
         this.department = department;
     }
+
+//============================ Obj to String METHODS ===================================================================
 
     @Override
     public String toString() {
         return super.toString() + "Department: " + department;
     }
+
+//============================ String to save to CSV METHOD ============================================================
 
     @Override
     public String toCSV() {
